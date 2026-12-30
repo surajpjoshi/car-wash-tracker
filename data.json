@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "settings": {
+    "fee": 500,
+    "startDay": 11
+  },
+  "washed": {},
+  "payments": {},
+  "appliedOps": [],
+  "lastUpdated": null,
+  "lastUpdatedBy": null
+}

@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#123b32">
+<meta name="description" content="Track your daily car washes and calculate your monthly payment.">
+<title>Car Wash Tracker</title>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.github.com; img-src data:; base-uri 'none'; form-action 'none'">
+<style>
+:root{--ink:#19352e;--muted:#61736b;--paper:#f4f6f1;--white:#fff;--green:#197a53;--green-dark:#105c40;--green-soft:#e3f4e9;--line:#dce5dd;--red:#ad4840;--red-soft:#fceee9;--shadow:0 10px 36px #183c3010;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper);font-synthesis:none}
+*{box-sizing:border-box}
+body{margin:0}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #79c4a4;outline-offset:3px}
+button:disabled{cursor:default}
+main{max-width:920px;margin:auto;padding:28px 20px 48px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:25px}
+.brand{display:flex;align-items:center;gap:13px}
+.brand-icon{width:48px;height:48px;border-radius:15px;background:var(--green-dark);display:grid;place-items:center;font-size:25px;box-shadow:0 7px 18px #195d3926}
+h1{font-size:clamp(22px,4vw,29px);letter-spacing:-1.1px;line-height:1.12;margin:0;font-weight:800}
+.sub{margin:4px 0 0;color:var(--muted);font-size:13px}
+.btn{border:1px solid var(--line);background:var(--white);color:var(--ink);padding:10px 14px;border-radius:11px;font-weight:650;white-space:nowrap}
+.btn:hover{background:#edf4ed}
+.btn.primary{color:white;border-color:var(--green);background:var(--green)}
+.btn.primary:hover{background:var(--green-dark)}
+.summary{border-radius:22px;background:#164637;color:white;padding:24px 26px;box-shadow:var(--shadow);margin-bottom:18px;display:grid;grid-template-columns:1fr 1.45fr;gap:24px;align-items:center}
+.eyebrow{font-size:13px;font-weight:650;color:#b9dac8;display:block}
+.total{font-size:clamp(36px,6vw,54px);font-weight:800;letter-spacing:-2px;line-height:1.15;margin:6px 0}
+.fee-text{color:#c4dfcd;font-size:13px}
+.summary-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{border-left:1px solid #ffffff30;padding-left:13px;min-width:0}
+.stat span{display:block;color:#b9dac8;font-size:12px;margin-bottom:5px}
+.stat strong{display:block;font-size:21px;letter-spacing:-.5px}
+.progress{grid-column:1/-1;display:flex;gap:12px;align-items:center}
+.progress-track{height:7px;border-radius:99px;background:#ffffff20;flex:1;overflow:hidden}
+.progress-bar{background:#95d9ac;height:100%;border-radius:99px;width:0;transition:width .25s}
+.progress-text{font-size:12px;color:#c8dfd0;white-space:nowrap}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:var(--shadow);margin-bottom:16px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}
+h2{margin:0;font-size:18px;letter-spacing:-.4px}
+.period{font-size:clamp(17px,3.4vw,22px);font-weight:750;letter-spacing:-.5px;margin-top:4px}
+.small{font-size:12px;color:var(--muted)}
+.nav{display:flex;gap:6px;align-items:center}
+.nav .btn{padding:8px 11px}
+.nav .arrow{font-size:21px;line-height:20px;min-width:40px}
+.nav .btn:disabled{opacity:.35}
+.month-name{font-weight:700;font-size:14px;line-height:1.3;margin:19px 0 10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.dow{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:3px 0}
+.day{position:relative;display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;min-width:0;min-height:64px;border:1px solid transparent;border-radius:12px;color:var(--ink);font-weight:700;transition:background .12s,border-color .12s}
+.day .num{font-size:17px}
+.day .state{font-size:10px;font-weight:650;line-height:1.2}
+.day.missed{background:var(--red-soft);color:var(--red);border-color:#f0d6d0}
+.day.washed{background:var(--green-soft);color:var(--green-dark);border-color:#b8ddc6}
+.day.future{background:#f5f7f5;color:#829087;border-color:#ebefeb}
+.day.sunday{background:#f0f1f0;color:#9aa49d;border:1px dashed #d8ded9}
+.day.today{outline:2px solid #487e67;outline-offset:1px}
+.day:not(:disabled):hover{filter:brightness(.96)}
+.day:not(:disabled):active{transform:scale(.97)}
+.empty{min-height:0}
+.legend{display:flex;flex-wrap:wrap;gap:12px 17px;margin-top:18px}
+.leg{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:3px;background:#bbb}
+.dot.washed{background:#9ccfaf}.dot.missed{background:#efb8ac}.dot.sunday{background:#cdd4ce}.dot.future{background:#e5eae6}
+.help{margin:12px 0 0;color:var(--muted);font-size:12px}
+.breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:15px}
+.mini{padding:14px;background:#f5f7f4;border-radius:12px}
+.mini span{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+.mini strong{font-size:18px;color:var(--ink)}
+.pay-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;margin-top:16px;border-top:1px solid var(--line)}
+.pay-row strong{font-size:22px;color:var(--green-dark)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+details.panel summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;list-style:none;font-weight:750}
+details summary::-webkit-details-marker{display:none}
+summary .chev{color:var(--muted)}
+details[open] .chev{transform:rotate(180deg)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+input,select{width:100%;padding:11px 13px;border:1px solid #ccd8d0;border-radius:10px;background:white;color:var(--ink)}
+.setting-note{font-size:12px;color:var(--muted);margin:7px 0 0}
+.form-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+#storage-warning{background:#fff3d5;color:#704b09;border:1px solid #e9d6a5;padding:12px;border-radius:10px;margin-bottom:16px;font-size:13px}
+footer{text-align:center;font-size:12px;color:var(--muted);padding:9px 0}
+@media(max-width:620px){
+ main{padding:20px 12px 32px}.top{margin-bottom:18px}.brand-icon{width:43px;height:43px}.sub{font-size:11px}.top .btn{font-size:12px;padding:9px 11px}
+ .summary{padding:19px;grid-template-columns:1fr;gap:17px;border-radius:18px}.total{font-size:43px}.summary-stats{gap:7px}.stat{padding-left:10px}.stat:first-child{border:0;padding-left:0}.stat strong{font-size:19px}
+ .panel{padding:15px;border-radius:17px}.panel-head{align-items:flex-start}.nav{gap:4px}.nav .btn{padding:7px 8px;font-size:12px}.nav .arrow{font-size:20px;min-width:32px}.cal{gap:4px}.day{min-height:53px;border-radius:9px}.day .num{font-size:15px}.day .state{font-size:9px}.legend{gap:10px}.breakdown{gap:6px}.mini{padding:10px}.mini strong{font-size:15px}.mini span{font-size:10px}.pay-row .actions{justify-content:flex-end}.pay-row .btn{font-size:12px}.form-grid{gap:10px}
+}
+@media(max-width:359px){.day .state{font-size:8px}.day .num{font-size:14px}.nav .today-btn{display:none}}
+
+.sync-card{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:15px 17px;margin-bottom:16px;background:#fff;border:1px solid var(--line);border-radius:15px}
+.sync-info{display:flex;align-items:flex-start;gap:10px;min-width:0;flex:1}
+.sync-dot{width:10px;height:10px;border-radius:50%;background:#acb6af;flex-shrink:0;margin-top:5px}
+.sync-dot.ok{background:#23835b}.sync-dot.pending{background:#d09b35}.sync-dot.error{background:#b84c43}
+.sync-label{font-weight:700;font-size:13px}.sync-meta{font-size:11px;color:var(--muted);overflow-wrap:anywhere;margin-top:3px}
+.sync-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.sync-actions .btn{padding:8px 10px;font-size:12px}
+.connect-note{margin:10px 0;color:var(--muted);font-size:12px;line-height:1.5}
+.checkline{display:flex;gap:9px;align-items:flex-start;margin-top:14px;font-size:13px;font-weight:500}
+ .checkline[hidden]{display:none}.checkline input{margin-top:2px;width:16px;height:16px;flex:none;accent-color:var(--green)}
+.payment-state{margin-top:12px;border:1px solid var(--line);background:#f7faf7;padding:12px;border-radius:12px;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.payment-state .small{margin-top:4px;line-height:1.4}.payment-state .btn{font-size:12px}
+.payment-history-list{margin-top:12px}.history-item{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--line)}
+.history-item:last-child{border-bottom:0}.history-item p{margin:4px 0 0;color:var(--muted);font-size:12px}.history-item button{font-size:12px}
+.linklike{color:var(--green-dark);font-weight:600;font-size:12px;text-decoration:underline}
+@media(max-width:620px){.sync-card{padding:12px;gap:8px}.sync-actions{max-width:110px}.sync-actions .btn{padding:7px 9px}.payment-state{align-items:flex-start}.payment-state .btn{white-space:normal}.history-item{gap:6px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+<div class="brand"><div class="brand-icon" aria-hidden="true">🚘</div><div><h1>Car Wash Tracker</h1><p class="sub">Track the wash. Pay only for washed days.</p></div></div>
+<button class="btn" id="open-settings">⚙ Settings</button>
+</header>
+<div id="storage-warning" hidden role="alert"></div>
+<section class="sync-card" aria-label="Cloud synchronization">
+<div class="sync-info"><span class="sync-dot" id="sync-dot"></span><div><div class="sync-label" id="sync-status" role="status" aria-live="polite">Local mode</div><div class="sync-meta" id="sync-meta">Connect to GitHub to share your records.</div></div></div>
+<div class="sync-actions"><button class="btn" id="sync-now" disabled>↻ Sync</button><button class="btn" id="open-connect">Connect</button></div>
+</section>
+<section class="summary" aria-label="Payment summary">
+<div><span class="eyebrow">Amount payable</span><div class="total" id="amount">₹0.00</div><div class="fee-text" id="fee-text"></div></div>
+<div class="summary-stats">
+<div class="stat"><span>Washed</span><strong id="washed-count">0</strong></div>
+<div class="stat"><span>Not washed</span><strong id="missed-count">0</strong></div>
+<div class="stat"><span>Daily rate</span><strong id="daily-rate">—</strong></div>
+</div>
+<div class="progress"><div class="progress-track" role="progressbar" aria-label="Washed days" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-bar" id="progress-bar"></div></div><span class="progress-text" id="progress-text"></span></div>
+</section>
+<section class="panel">
+<div class="panel-head">
+<div><div class="small">Billing cycle</div><div class="period" id="period"></div></div>
+<div class="nav"><button class="btn arrow" id="prev" aria-label="Previous billing cycle">‹</button><button class="btn today-btn" id="current">Current</button><button class="btn arrow" id="next" aria-label="Next billing cycle">›</button></div>
+</div>
+<div id="calendars"></div>
+<div class="legend"><span class="leg"><i class="dot washed"></i> Washed</span><span class="leg"><i class="dot missed"></i> Not washed</span><span class="leg"><i class="dot sunday"></i> Sunday off</span><span class="leg"><i class="dot future"></i> Upcoming</span></div>
+<p class="help">Tap a day to mark it green. Tap again to undo. Sundays are excluded.</p>
+</section>
+<section class="panel">
+<h2>Payment breakdown</h2>
+<div class="breakdown">
+<div class="mini"><span>Billable days</span><strong id="billable"></strong></div>
+<div class="mini"><span>Sundays off</span><strong id="sundays"></strong></div>
+<div class="mini"><span>Upcoming days</span><strong id="upcoming"></strong></div>
+</div>
+<div class="pay-row"><div><span class="small">Total due</span><div><strong id="due"></strong></div></div><div class="actions"><button class="btn" id="copy-summary">Copy summary</button></div></div>
+<p class="help" id="formula"></p>
+<div class="payment-state"><div><strong id="payment-status">Unpaid</strong><div class="small" id="payment-detail">No payment recorded for this cycle.</div></div><button class="btn primary" id="payment-action">Record payment</button></div>
+</section>
+<details class="panel" id="history"><summary>Payment history <span class="chev" aria-hidden="true">⌄</span></summary><div id="payment-history" class="payment-history-list"></div></details>
+<details class="panel" id="connection">
+<summary>GitHub sync settings <span class="chev" aria-hidden="true">⌄</span></summary>
+<form id="connection-form">
+<p class="connect-note">Use the same repository for index.html and data.json, or a separate private data repository. Your token is sent only to the GitHub API; it is never written to data.json or included in backups.</p>
+<div class="form-grid">
+<div><label for="owner-input">GitHub owner</label><input id="owner-input" placeholder="surajpjoshi" autocomplete="off" required></div>
+<div><label for="repo-input">GitHub repository</label><input id="repo-input" placeholder="car-wash-tracker" autocomplete="off" required></div>
+<div><label for="branch-input">Branch</label><input id="branch-input" value="main" autocomplete="off" required></div>
+<div><label for="device-input">Device name</label><input id="device-input" placeholder="My mobile" maxlength="40" autocomplete="off" required></div>
+</div>
+<div style="margin-top:14px"><label for="token-input">Fine-grained GitHub access token</label><input type="password" id="token-input" autocomplete="off" placeholder="Enter token on this device only" required></div>
+<p class="connect-note" style="background:#fff3d5;border:1px solid #e9d6a5;border-radius:10px;padding:10px;color:#704b09"><strong>Public repository notice:</strong> In a public repository anyone can view data.json, including wash dates, monthly fees, device labels, payment records and prior versions in Git history. If data.json is part of a published GitHub Pages site, it may also be exposed even when the repository is private. The token can update the whole selected repository, including index.html. Use a dedicated repository and a restricted token. Do not publish sensitive information.</p>
+<label class="checkline"><input type="checkbox" id="allow-public"> <span>I understand that my data is publicly visible if I use a public repository and I allow synchronization to it.</span></label>
+<label class="checkline"><input type="checkbox" id="remember-token"> <span>Remember token on this trusted device. This stores it in browser storage, which is less secure; leave unchecked for session-only access.</span></label>
+<label class="checkline" id="migrate-label" hidden><input type="checkbox" id="migrate-local"> <span>Merge existing local wash records into the selected repository (marked days only; preserve remote settings).</span></label>
+<div class="form-actions"><button class="btn primary" id="connect-submit" type="submit">Connect & sync</button><button class="btn" id="disconnect" type="button" disabled>Disconnect token</button></div>
+<p class="connect-note">If you need to renew a token, enter the replacement here. Both devices must use the same owner, repository and branch. A different repository cannot be selected while unsynced changes exist.</p>
+</form>
+</details>
+<details class="panel" id="settings">
+<summary>Settings <span class="chev" aria-hidden="true">⌄</span></summary>
+<form id="settings-form">
+<div class="form-grid">
+<div><label for="fee-input">Monthly fee (₹)</label><input id="fee-input" name="fee" type="number" step="0.01" min="0" max="1000000" required></div>
+<div><label for="start-input">Cycle starts on day</label><select id="start-input" name="start"></select><p class="setting-note" id="cycle-hint"></p></div>
+</div>
+<p class="setting-note">The end date is automatically set to the day before the next billing cycle. If a month has fewer days, the start date uses its last day. Changes apply to all cycle views; saved wash dates stay intact.</p>
+<div class="form-actions"><button class="btn primary" type="submit">Save settings</button><button class="btn" type="button" id="export">Export backup</button><button class="btn" type="button" id="import">Merge backup</button><input type="file" id="import-file" accept="application/json,.json" hidden></div>
+</form>
+</details>
+<footer>Cloud sync checks for changes while this app is open. Local backup is retained for offline use.</footer>
+</main>
+<script>
+const todayDate = () => { const t = new Date(); return new Date(t.getFullYear(),t.getMonth(),t.getDate(),12); };
+const day = (y,m,d) => new Date(y,m,d,12);
+const addDays = (d,n) => day(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const lastDay = (y,m) => day(y,m+1,0).getDate();
+const startFor = (y,m,n) => {const base=day(y,m,1);return day(base.getFullYear(),base.getMonth(),Math.min(n,lastDay(base.getFullYear(),base.getMonth())));};
+const cycleFor = (d,n) => {const start=startFor(d.getFullYear(),d.getMonth(),n);return d>=start?start:startFor(d.getFullYear(),d.getMonth()-1,n);};
+const shiftCycle = (d,n,offset) => startFor(d.getFullYear(),d.getMonth()+offset,n);
+const endFor = (start,n) => addDays(shiftCycle(start,n,1),-1);
+const dateKey = d => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const parseDate = key => {const [y,m,d]=key.split('-').map(Number);return day(y,m-1,d);};
+const datesIn = (start,end) => {const result=[];for(let d=start;d<=end;d=addDays(d,1))result.push(d);return result;};
+const money = value => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
+const formatDate = d => d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const ordinal = n => n+(n%100>=11&&n%100<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
+function calculate(start,end,fee,washed,today){
+ const dates=datesIn(start,end),billable=dates.filter(d=>d.getDay()!==0);
+ const washedCount=billable.filter(d=>d<=today&&washed[dateKey(d)]===true).length;
+ const missed=billable.filter(d=>d<=today&&washed[dateKey(d)]!==true).length;
+ const upcoming=billable.filter(d=>d>today).length;
+ const dailyRate=billable.length?fee/billable.length:0;
+ // Round the total once, not each day's rate.
+ const payable=Math.round((dailyRate*washedCount+Number.EPSILON)*100)/100;
+ return {dates,billable:billable.length,sundays:dates.length-billable.length,washed:washedCount,missed,upcoming,dailyRate,payable};
+}
+
+const defaults = () => ({version:2,settings:{fee:500,startDay:11},washed:{},payments:{},appliedOps:[],lastUpdated:null,lastUpdatedBy:null});
+const clone = value => JSON.parse(JSON.stringify(value));
+function isValidDateKey(key){return typeof key==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(key)&&dateKey(parseDate(key))===key;}
+function isRecord(x){return x!==null&&typeof x==='object'&&!Array.isArray(x);}
+function validFee(v){return typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=1000000;}
+function validStart(v){return Number.isInteger(v)&&v>=1&&v<=31;}
+function validTimestamp(v){return typeof v==='string'&&Number.isFinite(Date.parse(v));}
+function validPaymentKey(key){const parts=key.split('/');return parts.length===2&&isValidDateKey(parts[0])&&isValidDateKey(parts[1])&&parts[1]>=parts[0];}
+function validatePayment(key,p){
+ if(!validPaymentKey(key)||!isRecord(p)||!validFee(p.amount)||!validFee(p.fee)||!Number.isInteger(p.billable)||p.billable<1||p.billable>31||!Number.isInteger(p.washed)||p.washed<0||p.washed>p.billable||!validTimestamp(p.paidAt))throw Error('Invalid payment record.');
+ return {amount:p.amount,fee:p.fee,billable:p.billable,washed:p.washed,paidAt:p.paidAt};
+}
+function validateData(value,{allowV1=false}={}){
+ if(!isRecord(value)||!(value.version===2||(allowV1&&value.version===1))||!isRecord(value.settings)||!isRecord(value.washed))throw Error('Invalid or unsupported JSON file.');
+ const {fee,startDay}=value.settings;
+ if(!validFee(fee)||!validStart(startDay))throw Error('Invalid settings.');
+ const result=defaults();result.settings={fee,startDay};
+ for(const [key,marked] of Object.entries(value.washed)){
+   if(!isValidDateKey(key)||typeof marked!=='boolean')throw Error('Invalid wash record.');
+   if(parseDate(key).getDay()!==0)result.washed[key]=marked;
+ }
+ if(value.version===1)return result;
+ if(!isRecord(value.payments)||!Array.isArray(value.appliedOps))throw Error('Invalid payment or synchronization data.');
+ for(const [key,record] of Object.entries(value.payments))result.payments[key]=validatePayment(key,record);
+ for(const id of value.appliedOps){if(typeof id!=='string'||!/^[A-Za-z0-9-]{1,100}$/.test(id))throw Error('Invalid operation identifier.');}
+ result.appliedOps=[...new Set(value.appliedOps)].slice(-2000);
+ if(value.lastUpdated!==null&&!validTimestamp(value.lastUpdated))throw Error('Invalid last updated timestamp.');
+ if(value.lastUpdatedBy!==null&&(typeof value.lastUpdatedBy!=='string'||value.lastUpdatedBy.length>40))throw Error('Invalid device label.');
+ result.lastUpdated=value.lastUpdated;result.lastUpdatedBy=value.lastUpdatedBy;
+ return result;
+}
+function validOperation(o){
+ if(!isRecord(o)||typeof o.id!=='string'||!/^[A-Za-z0-9-]{1,100}$/.test(o.id)||typeof o.device!=='string'||o.device.length>40)return false;
+ if(o.kind==='wash')return isValidDateKey(o.key)&&parseDate(o.key).getDay()!==0&&typeof o.value==='boolean';
+ if(o.kind==='setting')return o.key==='fee'?validFee(o.value):o.key==='startDay'&&validStart(o.value);
+ if(o.kind==='payment'){
+  if(!validPaymentKey(o.key))return false;
+  if(o.value===null)return true;
+  try{validatePayment(o.key,o.value);return true;}catch{return false;}
+ }
+ return false;
+}
+// Merge a batch of idempotent, field-level operations onto the latest remote document.
+function applyOps(base,ops,stamp=new Date().toISOString()){
+ const result=clone(base),seen=new Set(result.appliedOps);let changed=false;
+ for(const o of ops){
+  if(!validOperation(o))throw Error('Invalid queued change.');
+  if(seen.has(o.id))continue;
+  if(o.kind==='wash')result.washed[o.key]=o.value;
+  if(o.kind==='setting')result.settings[o.key]=o.value;
+  if(o.kind==='payment'){if(o.value===null)delete result.payments[o.key];else result.payments[o.key]=clone(o.value);}
+  seen.add(o.id);result.appliedOps.push(o.id);changed=true;
+  result.lastUpdated=stamp;result.lastUpdatedBy=o.device;
+ }
+ result.appliedOps=result.appliedOps.slice(-2000);
+ return {data:result,changed};
+}
+function encode64(s){
+ const bytes=new TextEncoder().encode(s);let binary='';
+ for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+ return btoa(binary);
+}
+function decode64(s){return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));}
+class HttpError extends Error{constructor(status,message){super(message);this.status=status;}}
+function githubError(status){return ({401:'GitHub rejected the token. Reconnect with a valid token.',403:'GitHub access denied or rate limited. Check Contents: read/write permissions and try again.',404:'Repository, branch or data file not available to this token.',409:'GitHub detected a concurrent change.',422:'GitHub rejected the update. Check the branch and repository rules.'})[status]||'GitHub request failed (HTTP '+status+').';}
+function repoURL(p){return 'https://api.github.com/repos/'+encodeURIComponent(p.owner)+'/'+encodeURIComponent(p.repo);}
+function validProfile(p){return isRecord(p)&&typeof p.owner==='string'&&/^[A-Za-z0-9-]{1,39}$/.test(p.owner)&&typeof p.repo==='string'&&/^[A-Za-z0-9_.-]{1,100}$/.test(p.repo)&&p.repo!=='.'&&p.repo!=='..'&&typeof p.branch==='string'&&p.branch.length>0&&p.branch.length<=150&&typeof p.device==='string'&&p.device.length>0&&p.device.length<=40&&(p.allowPublic===undefined||typeof p.allowPublic==='boolean');}
+async function api(p,credential,url,options={}){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+ try{
+  const response=await fetch(url,{method:options.method||'GET',headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+credential,'X-GitHub-Api-Version':'2026-03-10',...(options.body?{'Content-Type':'application/json'}:{})},...(options.body?{body:JSON.stringify(options.body)}:{}),cache:'no-store',signal:controller.signal,redirect:'error'});
+  if(!response.ok)throw new HttpError(response.status,githubError(response.status));
+  return await response.json();
+ }catch(err){if(err instanceof HttpError)throw err;throw Error('Network or GitHub connection failed. Your pending changes remain on this device.');}
+ finally{clearTimeout(timeout);}
+}
+async function checkRepository(p,credential){
+ const repo=await api(p,credential,repoURL(p));
+ if(repo.private===true)return repo;
+ if(repo.private===false&&p.allowPublic===true)return repo;
+ if(repo.private===false)throw Error('This repository is public. Open Connection, acknowledge the public-data notice, and reconnect to enable sync.');
+ throw Error('Could not verify repository visibility. No data was uploaded.');
+}
+async function readRemote(p,credential){
+ try{
+  const file=await api(p,credential,repoURL(p)+'/contents/data.json?ref='+encodeURIComponent(p.branch));
+  if(file.type!=='file'||file.encoding!=='base64'||typeof file.content!=='string'||typeof file.sha!=='string')throw Error('data.json is not a supported JSON file.');
+  return {data:validateData(JSON.parse(decode64(file.content))),sha:file.sha};
+ }catch(err){if(err instanceof HttpError&&err.status===404)return null;throw err;}
+}
+async function writeRemote(p,credential,data,sha){
+ const payload={message:'Update car wash records',content:encode64(JSON.stringify(data,null,2)+'\n'),branch:p.branch};
+ if(sha)payload.sha=sha;
+ return api(p,credential,repoURL(p)+'/contents/data.json',{method:'PUT',body:payload});
+}
+// GET latest document; merge only queued operations; retry stale SHA conflicts.
+// A missed write response can be replayed safely while its operation IDs remain in the document.
+async function mergeRemote(p,credential,ops,knownFile){
+ for(let attempt=0;attempt<4;attempt++){
+  const remote=await readRemote(p,credential);
+  if(!remote&&knownFile)throw Error('Previously synced data.json is missing. Restore the file from GitHub history before reconnecting.');
+  const merged=applyOps(remote?.data||defaults(),ops);
+  if(remote&&!merged.changed)return remote.data;
+  await checkRepository(p,credential);
+  try{await writeRemote(p,credential,merged.data,remote?.sha);return merged.data;}
+  catch(err){if(err instanceof HttpError&&(err.status===409||err.status===422)&&attempt<3)continue;throw err;}
+ }
+ throw Error('Unable to save after concurrent changes. Try Sync again.');
+}
+
+// Browser state and persistence. The access token is never part of data or pending operations.
+const $=id=>document.getElementById(id);
+const LOCAL='car-wash-v2-local', PROFILE='car-wash-v2-profile', LEGACY='car-wash-tracker-v1';
+const profileKey=p=>p.owner.toLowerCase()+'/'+p.repo.toLowerCase()+'@'+p.branch;
+const cacheKey=p=>'car-wash-v2-cache:'+profileKey(p);
+const tokenKey=p=>'car-wash-v2-token:'+profileKey(p);
+function warn(msg){$('storage-warning').hidden=false;$('storage-warning').textContent=msg;}
+function readStore(storage,key){
+ try{return storage.getItem(key);}catch{warn('Browser storage is unavailable. Export backups before closing.');return null;}
+}
+function writeStore(storage,key,value){
+ try{if(value===null)storage.removeItem(key);else storage.setItem(key,value);return true;}
+ catch{warn('Browser storage is unavailable. Unsynced edits may be lost when this tab closes.');return false;}
+}
+const emptyState=()=>({base:defaults(),pending:[],knownFile:false,lastSync:null});
+function parseState(raw){
+ const value=JSON.parse(raw),base=validateData(value.base,{allowV1:true});
+ if(!Array.isArray(value.pending)||!value.pending.every(validOperation))throw Error('Invalid local operation queue.');
+ return {base,pending:value.pending,knownFile:value.knownFile===true,lastSync:validTimestamp(value.lastSync)?value.lastSync:null};
+}
+function loadLocal(){
+ try{const raw=readStore(localStorage,LOCAL);if(raw)return parseState(raw);
+  const old=readStore(localStorage,LEGACY);if(old)return {...emptyState(),base:validateData(JSON.parse(old),{allowV1:true})};
+ }catch{warn('Local backup could not be read. It has been left unchanged.');}
+ return emptyState();
+}
+function loadCache(p){
+ try{const raw=readStore(localStorage,cacheKey(p));if(raw)return parseState(raw);}catch{warn('Cached data could not be read. Connect to GitHub to retrieve it.');}
+ return emptyState();
+}
+function loadProfile(){
+ try{const raw=readStore(localStorage,PROFILE);if(raw){const p=JSON.parse(raw);if(validProfile(p))return p;}}catch{}
+ return null;
+}
+let profile=loadProfile(),state=profile?loadCache(profile):loadLocal();
+let credential=profile?(readStore(sessionStorage,tokenKey(profile))||readStore(localStorage,tokenKey(profile))||''):'';
+let data=applyOps(state.base,state.pending).data;
+let selected=cycleFor(todayDate(),data.settings.startDay),currentStats=null,currentEnd=null;
+let syncing=false,syncError='',sessionID=0,syncTimer=null,pollTimer=null,verifiedSession=-1,settingsBaseline={...data.settings};
+function saveState(){
+ return writeStore(localStorage,profile?cacheKey(profile):LOCAL,JSON.stringify(state));
+}
+function updateView({forceSettings=false}={}){
+ const priorStart=data.settings.startDay,priorActive=cycleFor(todayDate(),priorStart),wasCurrent=dateKey(priorActive)===dateKey(selected);
+ data=applyOps(state.base,state.pending).data;
+ if(priorStart!==data.settings.startDay){selected=wasCurrent?cycleFor(todayDate(),data.settings.startDay):cycleFor(selected,data.settings.startDay);}
+ if(forceSettings||!$('settings').open)updateSettings();
+ render();renderSync();
+}
+function op(kind,key,value,device=profile?.device||'Local'){
+ const id=globalThis.crypto?.randomUUID?.()||'op-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+ return {id,kind,key,value,device};
+}
+function queueOps(ops){
+ if(!ops.length)return;
+ if(profile)state.pending.push(...ops);
+ else state.base=applyOps(state.base,ops).data;
+ saveState();updateView();
+ if(profile&&credential)scheduleSync();
+}
+function toggle(d){
+ if(d>todayDate()||d.getDay()===0)return;
+ const key=dateKey(d);
+ queueOps([op('wash',key,data.washed[key]!==true)]);
+ document.getElementById('date-'+key)?.focus({preventScroll:true});
+}
+function niceTime(t){return t?new Date(t).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'Never';}
+function renderSync(){
+ const dot=$('sync-dot'),n=state.pending.length;
+ let label,meta,style='';
+ if(syncing){label='Synchronizing…';meta=n?n+' local change(s) waiting':'Checking data.json';style='pending';}
+ else if(syncError){label='Sync unavailable';meta=syncError+(n?' · '+n+' pending change(s)':'');style='error';}
+ else if(!profile){label='Local mode';meta='Connect GitHub to share records across devices.';}
+ else if(!credential){label='Token disconnected';meta='Reconnect to sync'+(n?' · '+n+' pending change(s)':'');style='pending';}
+ else if(n){label=n+' change(s) pending';meta='Saved on this device; waiting for GitHub.';style='pending';}
+ else if(state.lastSync){label='Synced';meta='Last checked '+niceTime(state.lastSync)+(data.lastUpdated?' · Last change: '+(data.lastUpdatedBy||'Unknown device')+' · '+niceTime(data.lastUpdated):'');style='ok';}
+ else{label='Ready to sync';meta='Connect to your GitHub repository.';style='pending';}
+ if(profile?.allowPublic===true)meta+=' · Public repository allowed';
+ dot.className='sync-dot '+style;$('sync-status').textContent=label;$('sync-meta').textContent=meta;
+ $('sync-now').disabled=!profile||!credential||syncing;
+ $('open-connect').textContent=profile?'Connection':'Connect';
+ $('disconnect').disabled=!profile||!credential||syncing;
+ $('connect-submit').disabled=syncing;
+}
+function scheduleSync(delay=500){
+ clearTimeout(syncTimer);syncTimer=setTimeout(()=>sync(),delay);
+}
+async function sync(){
+ if(!profile||!credential||syncing)return false;
+ const id=sessionID,p=profile,t=credential;syncing=true;syncError='';renderSync();
+ try{
+  if(verifiedSession!==id){await checkRepository(p,t);verifiedSession=id;}
+  const batch=state.pending.slice(),knownFile=state.knownFile;
+  const remote=await mergeRemote(p,t,batch,knownFile);
+  if(id!==sessionID)return false;
+  // Remove only the operations present in the batch. Taps during a write remain queued.
+  const sent=new Set(batch.map(o=>o.id));
+  state.base=remote;state.pending=state.pending.filter(o=>!sent.has(o.id));state.knownFile=true;state.lastSync=new Date().toISOString();
+  saveState();updateView();return true;
+ }catch(err){if(id===sessionID)syncError=err.message||'Synchronization failed.';return false;}
+ finally{
+  if(id===sessionID){syncing=false;renderSync();if(!syncError&&state.pending.length)scheduleSync();}
+ }
+}
+function forgetToken(p){
+ if(p){writeStore(sessionStorage,tokenKey(p),null);writeStore(localStorage,tokenKey(p),null);}
+}
+function storeToken(p,t,remember){
+ forgetToken(p);return writeStore(remember?localStorage:sessionStorage,tokenKey(p),t);
+}
+function fillConnection(){
+ $('owner-input').value=profile?.owner||'surajpjoshi';
+ $('repo-input').value=profile?.repo||'car-wash-tracker';
+ $('branch-input').value=profile?.branch||'main';
+ $('device-input').value=profile?.device||(window.innerWidth<700?'Mobile':'Laptop');
+ $('token-input').value='';
+ $('allow-public').checked=profile?.allowPublic===true;
+ $('remember-token').checked=!!(profile&&readStore(localStorage,tokenKey(profile)));
+ const local=loadLocal();$('migrate-label').hidden=!Object.values(local.base.washed).some(v=>v===true);
+}
+$('open-connect').addEventListener('click',()=>{$('connection').open=true;fillConnection();$('connection').scrollIntoView({behavior:'smooth',block:'start'});});
+$('connection-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(syncing)return;
+ const candidate={owner:$('owner-input').value.trim(),repo:$('repo-input').value.trim(),branch:$('branch-input').value.trim(),device:$('device-input').value.trim(),allowPublic:$('allow-public').checked};
+ const t=$('token-input').value.trim(),remember=$('remember-token').checked,migrate=$('migrate-local').checked;
+ if(!validProfile(candidate)||!t.startsWith('github_pat_')){alert('Enter a valid owner, repository, branch, device name and a fine-grained token beginning github_pat_.');return;}
+ const changed=!profile||profileKey(profile)!==profileKey(candidate);
+ if(changed&&state.pending.length){alert('Sync all pending edits to the existing repository first. Re-enter its token and click Sync.');return;}
+ if(changed&&profile&&!confirm('Switch to a different data repository? The previous cached record will stay on this browser.'))return;
+ // Verify access before saving credentials or changing the current view.
+ syncing=true;syncError='';renderSync();
+ try{await checkRepository(candidate,t);}
+ catch(err){syncing=false;syncError=err.message;renderSync();return;}
+ if(changed){saveState();state=loadCache(candidate);if(profile)forgetToken(profile);}
+ profile=candidate;credential=t;sessionID++;verifiedSession=sessionID;syncing=false;
+ writeStore(localStorage,PROFILE,JSON.stringify(profile));storeToken(profile,t,remember);
+ $('token-input').value='';$('migrate-local').checked=false;saveState();updateView({forceSettings:true});
+ if(migrate){const local=loadLocal();for(const [key,value] of Object.entries(local.base.washed))if(value===true)state.pending.push(op('wash',key,true));saveState();updateView();}
+ const ok=await sync();if(ok){$('connection').open=false;}else $('connection').open=true;
+});
+$('disconnect').addEventListener('click',()=>{
+ if(syncing||!profile)return;forgetToken(profile);credential='';sessionID++;verifiedSession=-1;clearTimeout(syncTimer);syncError='';renderSync();fillConnection();
+});
+$('sync-now').addEventListener('click',()=>sync());
+window.addEventListener('online',()=>scheduleSync(0));
+window.addEventListener('focus',()=>{if(profile&&credential)scheduleSync(0);});
+pollTimer=setInterval(()=>{if(!document.hidden&&profile&&credential)sync();},30000);
+
+function renderCalendar(container,dates,today){
+ const heading=document.createElement('h3');heading.className='month-name';heading.textContent=dates[0].toLocaleDateString('en-IN',{month:'long',year:'numeric'});container.append(heading);
+ const cal=document.createElement('div');cal.className='cal';
+ for(const name of ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']){const label=document.createElement('div');label.className='dow';label.textContent=name;cal.append(label);}
+ const offset=(dates[0].getDay()+6)%7;
+ for(let i=0;i<offset;i++){const empty=document.createElement('div');empty.className='empty';cal.append(empty);}
+ for(const d of dates){
+   const key=dateKey(d),state=d.getDay()===0?'sunday':d>today?'future':data.washed[key]?'washed':'missed';
+   const display={sunday:'Off',future:'—',washed:'✓',missed:'No wash'}[state];
+   const aria={sunday:'Sunday off',future:'Upcoming',washed:'Washed',missed:'Not washed'}[state];
+   const b=document.createElement('button');b.type='button';b.id='date-'+key;b.className='day '+state+(key===dateKey(today)?' today':'');
+   b.disabled=state==='sunday'||state==='future';b.setAttribute('aria-label',formatDate(d)+', '+aria);
+   if(!b.disabled){b.setAttribute('aria-pressed',String(state==='washed'));b.addEventListener('click',()=>toggle(d));}
+   const num=document.createElement('span');num.className='num';num.textContent=d.getDate();
+   const status=document.createElement('span');status.className='state';status.textContent=display;b.append(num,status);cal.append(b);
+ }
+ container.append(cal);
+}
+
+function paymentKey(){return dateKey(selected)+'/'+dateKey(currentEnd);}
+function renderPayment(){
+ const record=data.payments[paymentKey()];
+ const btn=$('payment-action');
+ if(record){
+  const delta=Math.round((currentStats.payable-record.amount)*100)/100;
+  $('payment-status').textContent=delta===0?'Paid':delta>0?'Payment recorded · balance due':'Payment recorded · overpaid';
+  $('payment-detail').textContent='Recorded '+money(record.amount)+' on '+niceTime(record.paidAt)+(delta===0?'':delta>0?' · Balance '+money(delta):' · Difference '+money(-delta));
+  btn.textContent='Undo record';btn.className='btn';
+ }else{
+  $('payment-status').textContent='Unpaid';$('payment-detail').textContent='No payment recorded for this cycle.';
+  btn.textContent='Record payment';btn.className='btn primary';
+ }
+ const list=$('payment-history');list.replaceChildren();
+ const records=Object.entries(data.payments).sort((a,b)=>b[0].localeCompare(a[0]));
+ if(!records.length){const p=document.createElement('p');p.className='help';p.textContent='No payment records yet.';list.append(p);return;}
+ for(const [key,p] of records){
+  const [a,b]=key.split('/'),row=document.createElement('div');row.className='history-item';
+  const content=document.createElement('div'),heading=document.createElement('strong'),detail=document.createElement('p'),amount=document.createElement('strong');
+  heading.textContent=formatDate(parseDate(a))+' – '+formatDate(parseDate(b));detail.textContent=p.washed+' of '+p.billable+' days · Recorded '+niceTime(p.paidAt);
+  amount.textContent=money(p.amount);content.append(heading,detail);row.append(content,amount);list.append(row);
+ }
+}
+function render(){
+ const today=todayDate(),n=data.settings.startDay,fee=data.settings.fee;
+ const active=cycleFor(today,n);
+ if(selected>active)selected=active;
+ currentEnd=endFor(selected,n);currentStats=calculate(selected,currentEnd,fee,data.washed,today);
+ const s=currentStats;
+ $('period').textContent=formatDate(selected)+' – '+formatDate(currentEnd);
+ $('amount').textContent=$('due').textContent=money(s.payable);
+ $('fee-text').textContent=money(fee)+' monthly plan · Sundays off';
+ $('washed-count').textContent=s.washed;$('missed-count').textContent=s.missed;$('daily-rate').textContent=money(s.dailyRate);
+ $('billable').textContent=s.billable;$('sundays').textContent=s.sundays;$('upcoming').textContent=s.upcoming;
+ $('progress-text').textContent=s.washed+' of '+s.billable+' billable days';
+ const percent=s.billable?Math.round(s.washed/s.billable*100):0;
+ $('progress-bar').style.width=percent+'%';document.querySelector('.progress-track').setAttribute('aria-valuenow',percent);
+ $('formula').textContent=money(fee)+' ÷ '+s.billable+' billable days × '+s.washed+' washed days = '+money(s.payable)+'. Total rounded to 2 decimals.';
+ $('next').disabled=selected>=active;
+ const container=$('calendars');container.replaceChildren();
+ const groups=new Map();
+ for(const d of s.dates){const key=d.getFullYear()+'-'+d.getMonth();if(!groups.has(key))groups.set(key,[]);groups.get(key).push(d);}
+ for(const group of groups.values())renderCalendar(container,group,today);
+ renderPayment();
+}
+function updateHint(){const n=Number($('start-input').value),now=cycleFor(todayDate(),n);$('cycle-hint').textContent='Example: '+formatDate(now)+' – '+formatDate(endFor(now,n));}
+function updateSettings(){settingsBaseline={...data.settings};$('fee-input').value=data.settings.fee;$('start-input').value=data.settings.startDay;updateHint();}
+for(let i=1;i<=31;i++){const o=document.createElement('option');o.value=i;o.textContent=ordinal(i)+' of each month';$('start-input').append(o);}
+$('start-input').addEventListener('change',updateHint);
+$('settings').addEventListener('toggle',()=>{if($('settings').open)updateSettings();});
+$('settings-form').addEventListener('submit',e=>{
+ e.preventDefault();const fee=Math.round(Number($('fee-input').value)*100)/100,startDay=Number($('start-input').value);
+ if(!validFee(fee)||!validStart(startDay))return;
+ const ops=[];if(settingsBaseline.fee!==fee)ops.push(op('setting','fee',fee));if(settingsBaseline.startDay!==startDay)ops.push(op('setting','startDay',startDay));
+ queueOps(ops);selected=cycleFor(todayDate(),data.settings.startDay);updateSettings();$('settings').open=false;render();
+});
+$('open-settings').addEventListener('click',()=>{$('settings').open=true;updateSettings();$('settings').scrollIntoView({behavior:'smooth',block:'start'});$('fee-input').focus({preventScroll:true});});
+$('prev').addEventListener('click',()=>{selected=shiftCycle(selected,data.settings.startDay,-1);render();});
+$('next').addEventListener('click',()=>{selected=shiftCycle(selected,data.settings.startDay,1);render();});
+$('current').addEventListener('click',()=>{selected=cycleFor(todayDate(),data.settings.startDay);render();});
+$('payment-action').addEventListener('click',()=>{
+ const key=paymentKey(),record=data.payments[key];
+ if(record){if(confirm('Remove this saved payment record? This only changes the tracker.'))queueOps([op('payment',key,null)]);return;}
+ if(!confirm('Record '+money(currentStats.payable)+' as paid for '+formatDate(selected)+' – '+formatDate(currentEnd)+'? This does not make a payment.'))return;
+ const s=currentStats;queueOps([op('payment',key,{amount:s.payable,fee:data.settings.fee,billable:s.billable,washed:s.washed,paidAt:new Date().toISOString()})]);
+});
+$('copy-summary').addEventListener('click',async()=>{
+ const s=currentStats,p=data.payments[paymentKey()];
+ const summary=['Car wash payment',formatDate(selected)+' – '+formatDate(currentEnd),'Monthly fee: '+money(data.settings.fee),'Billable days: '+s.billable+' (excluding '+s.sundays+' Sundays)','Washed: '+s.washed,'Not washed: '+s.missed,'Upcoming: '+s.upcoming,'Amount payable: '+money(s.payable),'Payment status: '+(p?'Recorded '+money(p.amount):'Unpaid')].join('\n');
+ try{await navigator.clipboard.writeText(summary);$('copy-summary').textContent='Copied!';setTimeout(()=>$('copy-summary').textContent='Copy summary',1500);}
+ catch{window.prompt('Copy your payment summary:',summary);}
+});
+$('export').addEventListener('click',()=>{
+ const backup=clone(data);backup.appliedOps=[]; // no token, profile or operation queue in export
+ const file=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(file),a=document.createElement('a');
+ a.href=url;a.download='car-wash-backup-'+dateKey(todayDate())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$('import').addEventListener('click',()=>$('import-file').click());
+$('import-file').addEventListener('change',async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  if(file.size>1000000)throw Error('Backup is too large.');
+  const incoming=validateData(JSON.parse(await file.text()),{allowV1:true});
+  if(!confirm('Merge these wash dates, payments and settings into your tracker? Matching items will be updated; other records stay intact.'))return;
+  const operations=[];
+  for(const [key,value] of Object.entries(incoming.washed))operations.push(op('wash',key,value));
+  for(const [key,value] of Object.entries(incoming.payments))operations.push(op('payment',key,value));
+  if(data.settings.fee!==incoming.settings.fee)operations.push(op('setting','fee',incoming.settings.fee));
+  if(data.settings.startDay!==incoming.settings.startDay)operations.push(op('setting','startDay',incoming.settings.startDay));
+  queueOps(operations);updateSettings();
+ }catch(err){alert('Could not merge backup: '+err.message);}
+ finally{e.target.value='';}
+});
+let lastToday=dateKey(todayDate());
+function checkDate(){const now=todayDate(),key=dateKey(now);if(key!==lastToday){const wasCurrent=dateKey(selected)===dateKey(cycleFor(parseDate(lastToday),data.settings.startDay));lastToday=key;if(wasCurrent)selected=cycleFor(now,data.settings.startDay);render();}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkDate();if(profile&&credential)scheduleSync(0);}});
+setInterval(checkDate,60000);
+updateSettings();fillConnection();render();renderSync();
+if(profile&&credential)scheduleSync(0);
+
+</script>
+</body>
+</html>
